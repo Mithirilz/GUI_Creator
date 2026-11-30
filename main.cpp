@@ -20,9 +20,7 @@ struct Button{
 
     Vector2 mouse_offset;
     bool is_dragged = false;
-
-    void set_colour_green(){}
-    
+ 
     void drag_behaviour(const Vector2& mouse_pos){
         if(!is_dragged){
             is_dragged = true;
@@ -40,17 +38,16 @@ struct Button{
     }
 
     void update(const Vector2& mouse_pos, const Click_States& click_type){
-        if(click_type == left_click){
+        if(click_type == left_click_hold){
             colour = GREEN;
             return;
         }
 
-        if(click_type == right_click){
+        if(click_type == right_click_hold){
             drag_behaviour(mouse_pos);
             return;
         }
         
-
         if(IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)){
             is_dragged = false;
             return;
@@ -61,7 +58,6 @@ struct Button{
         DrawRectangle(static_cast<int>(pos.x), static_cast<int>(pos.y), width, height, colour);
         colour = RED;
     }
-
 };
 
 struct Textbox{
@@ -79,28 +75,28 @@ struct Textbox{
     float flicker_brightness = 1.0;
     int counter = 0;
 
-    void update(const Click_States& click_type, const int key_pressed){
+    void update(const Click_States& click_type, const int& key_pressed){
         if(!is_typing){
             if(click_type == left_click){
-                std::cout << "text update is active" << std::endl;
-
                 is_typing = true;
                 box_colour = Fade(RAYWHITE, 0.5f);
             }
+            return;
+        }
         
-        } else if(is_typing){
-            if(counter != 1500){
+        if(is_typing){
+            if(counter <= 1500){
                 counter++;
-            } else{
+            }
+            
+            if(counter >= 1500){
                 counter = 0;
                 flicker_brightness = 1 - flicker_brightness;
             }
 
-            flicker_colour = ColorAlpha(WHITE, 1 - flicker_brightness);
+            flicker_colour = ColorAlpha(WHITE, flicker_brightness);
 
             if(click_type == left_click){
-                std::cout << "text update is not active" << std::endl;
-
                 is_typing = false;
                 box_colour = RAYWHITE;
                 flicker_colour = ColorAlpha(WHITE, 0);
@@ -109,8 +105,12 @@ struct Textbox{
             
             if(key_pressed != 0){
                 text.push_back(static_cast<char>(key_pressed));
-            } else if(IsKeyPressed(KEY_BACKSPACE) && !text.empty()){
+                return;
+            }
+
+            if(IsKeyPressed(KEY_BACKSPACE) && !text.empty()){
                 text.pop_back();
+                return;
             }
         }
     }
@@ -220,6 +220,7 @@ struct GUI{
                     current_text_box.update(key_click, key_input);
                 }
             }
+            return;
         }
 
         for(int i = 0; i < button_list.size(); i++){
@@ -254,26 +255,30 @@ struct GUI{
             );
 
             if(is_clicked){
-                current_text_box.update(left_click, 0);
-                return;
-            }
-            
-            if(current_text_box.is_typing){
-                std::cout << "Upper level is typing" << std::endl;
-                current_text_box.update(key_click, GetCharPressed());
+                current_text_box.update(click_type, 0);
                 return;
             }
         }
     }
 
     void update_all(const Vector2& mouse_pos){
-        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             check_for_collisions(mouse_pos, left_click, 0);
             return;
         }
         
-        if(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)){
+        if(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)){
             check_for_collisions(mouse_pos, right_click, 0);
+            return;
+        }
+
+        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
+            check_for_collisions(mouse_pos, left_click_hold, 0);
+            return;
+        }
+        
+        if(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)){
+            check_for_collisions(mouse_pos, right_click_hold, 0);
             return;
         } 
 
@@ -281,6 +286,14 @@ struct GUI{
         if(key_pressed != 0){
             check_for_collisions(mouse_pos, key_click, key_pressed);
             return;
+        }
+
+        for(int i = 0; i < textbox_list.size(); i++){
+            Textbox& current_text_box = textbox_list[i];
+
+            if(current_text_box.is_typing){
+                current_text_box.update(no_click, 0);
+            }
         }
     }
 
