@@ -1,7 +1,6 @@
 #include <raylib.h>
 #include <string>
 #include <vector>
-#include <iostream>
 
 enum Click_States{
     no_click = 0,
